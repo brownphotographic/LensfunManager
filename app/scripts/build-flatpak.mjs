@@ -36,11 +36,6 @@ const cargoToml = join(repoDir, "Cargo.toml");
 const version = readFileSync(cargoToml, "utf8").match(/^version = "(\d+\.\d+\.\d+)"/m)?.[1];
 if (!version) throw new Error(`Could not read version from ${cargoToml}`);
 
-const metainfo = readFileSync(join(appDir, "flatpak", `${appId}.metainfo.xml`), "utf8");
-if (!metainfo.includes(`<release version="${version}"`)) {
-  console.warn(`Warning: metainfo.xml has no <release version="${version}"> entry - add one for this release.`);
-}
-
 console.log(`Building Flatpak for ${appId} (app version ${version})`);
 execFileSync("flatpak-builder", ["--force-clean", "--repo", flatpakRepo, buildDir, manifest], {
   cwd: appDir,

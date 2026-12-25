@@ -9,7 +9,9 @@
     "lint": "oxlint",
     "test": "vitest run",
     "tauri": "tauri",
-    "build:flatpak": "node scripts/build-flatpak.mjs"
+    "build:flatpak": "npm run bump-version && npm run build:flatpak:only",
+    "bump-version": "node scripts/bump-version.mjs",
+    "build:flatpak:only": "node scripts/build-flatpak.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.11.1",

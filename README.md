@@ -244,8 +244,15 @@ cargo test --workspace && (cd app && npm test)       # tests
 flatpak install flathub org.gnome.Platform//50 org.gnome.Sdk//50 \
   org.freedesktop.Sdk.Extension.rust-stable//25.08 org.freedesktop.Sdk.Extension.node22//25.08
 cd app && npm run build:flatpak
+# asks for the new version (x.y.z), then builds
 # → target/release/bundle/flatpak/LensfunManager_<version>_x86_64.flatpak
 ```
+
+`build:flatpak` first runs `bump-version`, as BrightTable's does. It sets the version in the workspace `Cargo.toml` and the `<release>` line in the Flatpak metainfo (what GNOME Software and `flatpak info` show), then prints the release checklist. Options:
+
+- `APP_VERSION=0.2.0 npm run build:flatpak`: no prompt.
+- `SKIP_VERSION_BUMP=1 npm run build:flatpak`: keep the version, for a test build.
+- `npm run build:flatpak:only`: just build.
 
 Inside the sandbox, the app works on the host as the native build does:
 
