@@ -1,0 +1,92 @@
+id: io.github.brownphotographic.LensfunManager
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: lensfun-manager-gui
+
+# Same toolchain set-up as BrightTable's manifest: GNOME Sdk//50 has no
+# version remap for org.freedesktop.Sdk.Extension, so the Rust and Node
+# extensions are pinned to the freedesktop-sdk branch GNOME 50 is built on.
+add-build-extensions:
+  org.freedesktop.Sdk.Extension.rust-stable:
+    directory: lib/sdk/rust-stable
+    version: "25.08"
+  org.freedesktop.Sdk.Extension.node22:
+    directory: lib/sdk/node22
+    version: "25.08"
+
+# Built from source inside flatpak-builder's sandbox against the runtime's
+# own toolchain. --share=network lets cargo/npm fetch dependencies during the
+# build (fine for self-distribution; Flathub would need vendored sources).
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
+  build-args:
+    - --share=network
+  env:
+    CARGO_HOME: /run/build/lensfun-manager/cargo
+
+finish-args:
+  # Display / input
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+
+  # Your lens profiles, the apps' settings (~/.config/ART/options, ...), the
+  # Lensfun user folder (~/.local/share/lensfun), AppImages and photos.
+  - --filesystem=home
+  # --filesystem=home leaves out other Flatpak apps' folders under ~/.var/app:
+  # the Flatpak builds of the three apps keep their settings and Lensfun
+  # folder there, and Flatpak Bottles keeps Adobe's LCP profiles there.
+  - --filesystem=~/.var/app/us.pixls.art.ART
+  - --filesystem=~/.var/app/com.rawtherapee.RawTherapee
+  - --filesystem=~/.var/app/org.darktable.Darktable
+  - --filesystem=~/.var/app/com.usebottles.bottles:ro
+
+  # Read-only view of the host system under /run/host: the apps' binaries,
+  # their Lensfun libraries and built-in lens database (/usr/share/lensfun),
+  # and .desktop launchers. The core reads system paths there (Ctx::flatpak).
+  - --filesystem=host-os:ro
+  # Flatpak installs of the apps, and Lensfun's system update folder.
+  - --filesystem=/var/lib/flatpak:ro
+  - --filesystem=/var/lib/lensfun-updates:ro
+
+  # flatpak-spawn --host: the doctor asks the host what's installed (rpm,
+  # flatpak info, ldd, unsquashfs for AppImages), reads EXIF with the host's
+  # exiv2 (the same library the apps use), checks whether ART is running, and
+  # runs the Lensfun probe against each app's own library on the host.
+  - --talk-name=org.freedesktop.Flatpak
+
+modules:
+  - name: lensfun-manager
+    buildsystem: simple
+    build-commands:
+      # Frontend
+      - cd app && npm ci && npm run build
+      # Backend. `cargo build`, not `cargo tauri build`: only the binaries are
+      # needed. tauri/custom-protocol is required so the binary serves the
+      # built frontend instead of the Vite dev server (see BrightTable's
+      # manifest for the details).
+      - cargo build --release -p lensfun-manager-app --features tauri/custom-protocol
+      # The CLI: also what the doctor runs on the host for the Lensfun probe
+      # (it needs only libc, unlike the GUI binary).
+      - cargo build --release -p lfm-cli
+      - install -Dm755 target/release/lensfun-manager-app /app/bin/lensfun-manager-gui
+      - install -Dm755 target/release/lensfun-manager /app/bin/lensfun-manager
+      - install -Dm644 app/flatpak/io.github.brownphotographic.LensfunManager.desktop /app/share/applications/io.github.brownphotographic.LensfunManager.desktop
+      - install -Dm644 app/src-tauri/icons/icon.png /app/share/icons/hicolor/512x512/apps/io.github.brownphotographic.LensfunManager.png
+      - install -Dm644 app/src-tauri/icons/icon.svg /app/share/icons/hicolor/scalable/apps/io.github.brownphotographic.LensfunManager.svg
+      - install -Dm644 app/flatpak/io.github.brownphotographic.LensfunManager.metainfo.xml /app/share/metainfo/io.github.brownphotographic.LensfunManager.metainfo.xml
+    sources:
+      # The whole repo (a Cargo workspace: crates/ plus app/), straight from
+      # the working tree. For a tagged release switch to `type: git`.
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - .git
+          - app/node_modules
+          - app/dist
+          - app/flatpak-build
+          - app/flatpak-repo
+          - app/.flatpak-builder

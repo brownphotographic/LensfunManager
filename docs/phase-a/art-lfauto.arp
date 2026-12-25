@@ -1,0 +1,17 @@
+[Version]
+AppVersion=1.26.7
+Version=1047
+
+[LensProfile]
+Enabled=true
+LcMode=lfauto
+UseDistortion=true
+UseVignette=false
+UseCA=false
+LFCameraMake=Leica Camera AG
+LFCameraModel=Leica M10-R
+LFLens=Leica Elmarit-M 1:2.8/28 Asph.
+
+[Common Properties for Transformations]
+Enabled=true
+AutoFill=false

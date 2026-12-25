@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lensfun Manager
+Comment=Make your lens profiles show up in ART, RawTherapee and darktable
+Exec=lensfun-manager-gui
+Icon=io.github.brownphotographic.LensfunManager
+Categories=Graphics;Photography;
+Keywords=lens;lensfun;profile;LCP;distortion;vignetting;
+Terminal=false
+StartupWMClass=lensfun-manager-gui

@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = ["crates/lfm-core", "crates/lfm-cli", "app/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["Rob Brown"]
+repository = "https://github.com/brownphotographic/LensfunManager"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The doctor parses every Lensfun XML and image header; unoptimized it takes
+# ~30 s instead of ~1.5 s, which makes `tauri dev` look hung.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.lfm-core]
+opt-level = 2

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.brownphotographic.LensfunManager</id>
+  <name>Lensfun Manager</name>
+  <summary>Make your lens profiles show up in ART, RawTherapee and darktable</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.brownphotographic">
+    <name>Rob Brown</name>
+  </developer>
+
+  <description>
+    <p>
+      Lensfun Manager keeps your own lens profiles in one place and installs
+      them so ART, RawTherapee and darktable pick them automatically from
+      each photo's EXIF data. It converts Adobe LCP profiles, checks why a
+      lens isn't being matched, and only changes the apps' settings when you
+      press Install.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.brownphotographic.LensfunManager.desktop</launchable>
+
+  <content_rating type="oars-1.1" />
+
+  <url type="homepage">https://github.com/brownphotographic/LensfunManager</url>
+  <url type="bugtracker">https://github.com/brownphotographic/LensfunManager/issues</url>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-24" />
+  </releases>
+</component>

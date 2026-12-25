@@ -1,0 +1,15 @@
+[Version]
+AppVersion=1.26.7
+Version=1047
+
+[LensProfile]
+Enabled=true
+LcMode=lcp
+LCPFile=/home/rbrown/Documents/Camera and Lens Profiles/Adobe LCP/Lens/Leica Camera AG (Leica SUMMILUX-M 50 mm f1.4 ASPH.) - RAW.lcp
+UseDistortion=true
+UseVignette=false
+UseCA=false
+
+[Common Properties for Transformations]
+Enabled=true
+AutoFill=false

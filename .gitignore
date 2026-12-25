@@ -1,0 +1,8 @@
+/target
+node_modules
+app/dist
+app/src-tauri/target
+app/src-tauri/gen
+app/flatpak-build/
+app/flatpak-repo/
+app/.flatpak-builder/
