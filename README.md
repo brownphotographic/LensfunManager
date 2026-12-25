@@ -1,4 +1,4 @@
-# Lensfun Manager
+# LensFun Manager
 
 Make your own lens profiles work in **ART**, **RawTherapee** and **darktable** on Linux, and have each app **pick the right profile automatically** from the lens name your camera writes into every photo.
 
