@@ -10,6 +10,10 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: 'Quick start',
     body: (
       <>
+        <p>
+          The switch at the top chooses what you're doing: <b>Import</b> puts lens profiles into your photo apps, and <b>Contribute</b> sends photos of a lens to the
+          Lensfun project. These are the steps in Import.
+        </p>
         <p>You need ART, RawTherapee or darktable installed, and lens profiles to add (Adobe's LCP files, or Lensfun XML).</p>
         <ol>
           <li>
@@ -104,6 +108,29 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         Open <b>② Install → Advanced → Undo the install</b> and press <b>Undo…</b> This removes what Install created and puts ART's setting back. Your library stays, so
         you can install again later.
       </p>
+    ),
+  },
+  {
+    id: 'contribute',
+    title: 'Contribute a lens to Lensfun',
+    body: (
+      <>
+        <p>
+          If Lensfun doesn't have your lens, its volunteers can make a profile from your RAW photos. They don't accept profiles converted from Adobe's LCP files.
+        </p>
+        <ol>
+          <li>
+            Switch to <b>Contribute</b> and choose the lens. You see whether the Lensfun database on your computer already has it.
+          </li>
+          <li>Take the photos it lists. Your list is kept if you close the app, so you can add them over several days.</li>
+          <li>
+            Fill in anything the camera didn't record. Leica M cameras, for example, only estimate the aperture.
+          </li>
+          <li>
+            Press <b>Save the package…</b>, then upload it on the page that opens from there. The app itself sends nothing.
+          </li>
+        </ol>
+      </>
     ),
   },
   {

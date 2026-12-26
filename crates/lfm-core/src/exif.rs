@@ -50,7 +50,7 @@ impl ImageId {
     }
 }
 
-fn num(v: &str) -> Option<f64> {
+pub(crate) fn num(v: &str) -> Option<f64> {
     let v = v.trim().trim_end_matches("mm").trim().trim_start_matches("F").trim();
     if let Some((a, b)) = v.split_once('/') {
         return Some(a.trim().parse::<f64>().ok()? / b.trim().parse::<f64>().ok()?);
@@ -59,9 +59,9 @@ fn num(v: &str) -> Option<f64> {
 }
 
 /// Parse `exiv2 -Pkt` output (one or many files; multi-file output prefixes
-/// each line with the file name and whitespace).
-pub fn parse_exiv2(out: &str, files: &[PathBuf]) -> Vec<ImageId> {
-    let mut by_file: BTreeMap<usize, BTreeMap<String, String>> = BTreeMap::new();
+/// each line with the file name and whitespace) into each file's fields.
+pub fn parse_fields(out: &str, files: &[PathBuf]) -> Vec<BTreeMap<String, String>> {
+    let mut by_file = vec![BTreeMap::new(); files.len()];
     for line in out.lines() {
         let (idx, rest) = if files.len() > 1 {
             match files.iter().enumerate().find(|(_, f)| line.starts_with(&*f.to_string_lossy())) {
@@ -73,39 +73,47 @@ pub fn parse_exiv2(out: &str, files: &[PathBuf]) -> Vec<ImageId> {
         };
         let mut parts = rest.splitn(2, char::is_whitespace);
         let (Some(k), Some(v)) = (parts.next(), parts.next()) else { continue };
-        by_file.entry(idx).or_default().insert(k.to_string(), v.trim().to_string());
+        if let Some(m) = by_file.get_mut(idx) {
+            m.insert(k.to_string(), v.trim().to_string());
+        }
     }
-    files
-        .iter()
-        .enumerate()
-        .map(|(i, f)| {
-            let m = by_file.remove(&i).unwrap_or_default();
-            let g = |k: &str| m.get(k).cloned().unwrap_or_default();
-            ImageId {
-                file: f.clone(),
-                make: g("Exif.Image.Make"),
-                model: g("Exif.Image.Model"),
-                lens_make: g("Exif.Photo.LensMake"),
-                lens: g("Exif.Photo.LensModel"),
-                focal: num(&g("Exif.Photo.FocalLength")),
-                fnumber: num(&g("Exif.Photo.FNumber")),
-            }
-        })
-        .collect()
+    by_file
+}
+
+pub fn parse_exiv2(out: &str, files: &[PathBuf]) -> Vec<ImageId> {
+    files.iter().zip(parse_fields(out, files)).map(|(f, m)| image_id(f, &m)).collect()
+}
+
+fn image_id(f: &Path, m: &BTreeMap<String, String>) -> ImageId {
+    let g = |k: &str| m.get(k).cloned().unwrap_or_default();
+    ImageId {
+        file: f.to_path_buf(),
+        make: g("Exif.Image.Make"),
+        model: g("Exif.Image.Model"),
+        lens_make: g("Exif.Photo.LensMake"),
+        lens: g("Exif.Photo.LensModel"),
+        focal: num(&g("Exif.Photo.FocalLength")),
+        fnumber: num(&g("Exif.Photo.FNumber")),
+    }
 }
 
 pub fn read(ctx: &Ctx, files: &[PathBuf]) -> Result<Vec<ImageId>, String> {
+    Ok(files.iter().zip(read_fields(ctx, files, KEYS)?).map(|(f, m)| image_id(f, &m)).collect())
+}
+
+/// The given EXIF `keys` of each file, as exiv2 prints them.
+pub fn read_fields(ctx: &Ctx, files: &[PathBuf], keys: &[&str]) -> Result<Vec<BTreeMap<String, String>>, String> {
     let mut out = Vec::new();
     for chunk in files.chunks(200) {
         let mut args: Vec<String> = vec!["-q".into(), "-Pkt".into()];
-        for k in KEYS {
+        for k in keys {
             args.push("-K".into());
             args.push(k.to_string());
         }
         args.extend(chunk.iter().map(|f| f.to_string_lossy().into_owned()));
         let a: Vec<&str> = args.iter().map(String::as_str).collect();
         let o = ctx.run("exiv2", &a).ok_or("`exiv2` is not installed - cannot read EXIF the way the apps do")?;
-        out.extend(parse_exiv2(&o.stdout, chunk));
+        out.extend(parse_fields(&o.stdout, chunk));
     }
     Ok(out)
 }

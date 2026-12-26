@@ -1,6 +1,6 @@
 //! Tauri shell: every command is a thin wrapper over `lfm_core`.
 
-use lfm_core::{convert::SourceChoice, ctx::Ctx, doctor, fit::Corrections, install, library::{self, Candidate, Library}};
+use lfm_core::{contribute, convert::SourceChoice, ctx::Ctx, doctor, fit::Corrections, install, library::{self, Candidate, Library}};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -353,13 +353,49 @@ async fn lib_validate(photo: Option<String>) -> Result<library::ValidateResult, 
     .await
 }
 
+// ---------- contribute ----------
+
+/// RAW photos (folders are searched) with the EXIF Lensfun needs.
+#[tauri::command]
+async fn contribute_photos(paths: Vec<String>) -> Result<Vec<contribute::Photo>, String> {
+    blocking(move || contribute::read_photos(&Ctx::from_env(), &paths.into_iter().filter_map(|p| opt_path(Some(p))).collect::<Vec<_>>())).await
+}
+
+#[derive(Serialize)]
+struct LensInfo {
+    /// As written in the lens name.
+    focal: Option<(f64, f64)>,
+    widest: Option<f64>,
+    coverage: contribute::Coverage,
+}
+
+#[tauri::command]
+async fn contribute_lens(model: String) -> Result<LensInfo, String> {
+    blocking(move || {
+        let (focal, widest) = contribute::parse_name(&model);
+        Ok(LensInfo { focal, widest, coverage: contribute::coverage(&Ctx::from_env(), &model) })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn contribute_check(request: contribute::Request) -> Result<contribute::Check, String> {
+    blocking(move || Ok(contribute::check(&request))).await
+}
+
+/// Writes the package where the user chose in the save dialog.
+#[tauri::command]
+async fn contribute_package(request: contribute::Request, dest: String) -> Result<contribute::Packaged, String> {
+    blocking(move || contribute::package(&request, &opt_path(Some(dest)).ok_or("no file name given")?)).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .invoke_handler(tauri::generate_handler![run_doctor, save_export, lib_adobe, lib_state, lib_choose, lib_preview, lib_add, lib_update, lib_remove, lib_learn, lib_apply_learn, lib_validate, install_plan, install_apply, install_verify, app_status, access_check])
+        .invoke_handler(tauri::generate_handler![run_doctor, save_export, lib_adobe, lib_state, lib_choose, lib_preview, lib_add, lib_update, lib_remove, lib_learn, lib_apply_learn, lib_validate, install_plan, install_apply, install_verify, app_status, access_check, contribute_photos, contribute_lens, contribute_check, contribute_package])
         .run(tauri::generate_context!())
         .expect("error while running Lensfun Manager");
 }
@@ -394,6 +430,10 @@ pub async fn dispatch(cmd: &str, a: serde_json::Value) -> Result<serde_json::Val
         "install_plan" => to_json(install_plan().await),
         "install_apply" => to_json(install_apply(arg(&a, "uninstall")?, arg(&a, "fingerprint")?, arg(&a, "choices")?).await),
         "install_verify" => to_json(install_verify(arg(&a, "photo")?).await),
+        "contribute_photos" => to_json(contribute_photos(arg(&a, "paths")?).await),
+        "contribute_lens" => to_json(contribute_lens(arg(&a, "model")?).await),
+        "contribute_check" => to_json(contribute_check(arg(&a, "request")?).await),
+        "contribute_package" => to_json(contribute_package(arg(&a, "request")?, arg(&a, "dest")?).await),
         _ => Err(format!("unknown command {cmd}")),
     }
 }

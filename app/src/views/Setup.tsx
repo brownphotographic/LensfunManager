@@ -50,7 +50,7 @@ export default function Setup(props: { onClose: () => void; onLoaded?: (a: Acces
   )
 }
 
-function Commands(props: { lines: string[] }) {
+export function Commands(props: { lines: string[] }) {
   const [copied, setCopied] = useState(false)
   const text = props.lines.join('\n')
   return (

@@ -12,6 +12,8 @@ serde.workspace = true
 serde_json.workspace = true
 quick-xml = "0.37"
 libloading = "0.8"
+tar = { version = "0.4.47", default-features = false }
+flate2 = "1.1.11"
 
 [dev-dependencies]
 tempfile = "3"

@@ -5,6 +5,7 @@ pub mod access;
 pub mod adobe;
 pub mod appimage;
 pub mod apps;
+pub mod contribute;
 pub mod convert;
 pub mod ctx;
 pub mod dbscan;

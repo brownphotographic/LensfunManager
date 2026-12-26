@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use lfm_core::{convert, ctx::Ctx, doctor, fit, install, library::{self, Library}, render};
+use lfm_core::{contribute, convert, ctx::Ctx, doctor, fit, install, library::{self, Library}, render};
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -90,6 +90,30 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Check RAW calibration photos of one lens and package them for Lensfun's calibration service. Writes only --output.
+    Contribute {
+        /// Lens name as the camera writes it (default: from the photos).
+        #[arg(long)]
+        lens: Option<String>,
+        /// Focal length or range, e.g. 50 or 24-70 (default: from the lens name).
+        #[arg(long)]
+        focal: Option<String>,
+        /// Largest and smallest opening, e.g. 1.4-16 (default: from the lens name, to f/16).
+        #[arg(long)]
+        aperture: Option<String>,
+        /// Photos (files or folders) of straight lines.
+        #[arg(long, num_args = 1..)]
+        distortion: Vec<PathBuf>,
+        /// Photos of high-contrast edges, for colour fringing (default: the distortion photos).
+        #[arg(long, num_args = 1..)]
+        tca: Vec<PathBuf>,
+        /// Photos through a diffuser.
+        #[arg(long, num_args = 1..)]
+        vignetting: Vec<PathBuf>,
+        /// Write the package to FILE (.tar.gz). You upload it yourself.
+        #[arg(short, long, value_name = "FILE")]
+        output: Option<PathBuf>,
+    },
     /// The central profile library (writes only inside the library folder and its config file).
     Library {
         #[command(subcommand)]
@@ -141,6 +165,87 @@ enum LibCmd {
     Remove { id: String },
 }
 
+
+fn range(s: &str) -> Result<(f64, f64), String> {
+    let (a, b) = s.split_once('-').unwrap_or((s, s));
+    match (a.trim().parse(), b.trim().parse()) {
+        (Ok(a), Ok(b)) => Ok((a, b)),
+        _ => Err(format!("'{s}' is not a number or a range like 24-70")),
+    }
+}
+
+struct ContributeArgs {
+    lens: Option<String>,
+    focal: Option<String>,
+    aperture: Option<String>,
+    sets: [(contribute::Kind, Vec<PathBuf>); 3],
+    output: Option<PathBuf>,
+}
+
+fn contribute_cmd(a: ContributeArgs) -> Result<(), String> {
+    let ctx = Ctx::from_env();
+    let reuse_for_tca = a.sets[1].1.is_empty();
+    let mut shots = vec![];
+    for (kind, paths) in a.sets {
+        if !paths.is_empty() {
+            let paths: Vec<PathBuf> = paths.into_iter().map(expand).collect();
+            shots.extend(contribute::read_photos(&ctx, &paths)?.into_iter().map(|photo| contribute::Shot { kind: Some(kind), photo, focal: None, aperture: None }));
+        }
+    }
+    let model = a.lens.or_else(|| shots.iter().find_map(|s| s.photo.lens.clone())).ok_or("The photos don't name the lens: give it with --lens")?;
+    let (f, w) = contribute::parse_name(&model);
+    let (focal_min, focal_max) = match a.focal {
+        Some(s) => range(&s)?,
+        None => f.ok_or("The lens name doesn't say its focal length: give it with --focal")?,
+    };
+    let (widest, narrowest) = match a.aperture {
+        Some(s) => range(&s)?,
+        None => (w.ok_or("The lens name doesn't say its largest opening: give it with --aperture")?, 16.0),
+    };
+    let r = contribute::Request { lens: contribute::Lens { model, focal_min, focal_max, widest, narrowest }, shots, reuse_for_tca };
+    let c = contribute::check(&r);
+    println!("{}", r.lens.model);
+    match contribute::coverage(&ctx, &r.lens.model) {
+        contribute::Coverage { found: Some(k), .. } => {
+            let has: Vec<&str> = [(k.distortion, "distortion"), (k.tca, "colour fringing"), (k.vignetting, "vignetting")].iter().filter(|x| x.0).map(|x| x.1).collect();
+            println!("Already in the Lensfun database on this computer, with: {}", if has.is_empty() { "no corrections".into() } else { has.join(", ") });
+        }
+        contribute::Coverage { database_date: None, .. } => println!("No Lensfun database found on this computer to look it up in."),
+        _ => println!("Not in the Lensfun database on this computer."),
+    }
+    let nums = |v: &[f64], pre: &str| v.iter().map(|x| format!("{pre}{x}")).collect::<Vec<_>>().join(", ");
+    println!("Focal lengths (mm): {}   vignetting at: {}", nums(&c.plan.focals, ""), nums(&c.plan.apertures, "f/"));
+    for g in &c.groups {
+        let state = match g.state {
+            contribute::State::Empty => "none",
+            contribute::State::Incomplete => "INCOMPLETE",
+            contribute::State::Complete => "complete",
+        };
+        println!("{:<11} {} photo(s), {state}", g.kind.folder(), g.photos);
+        for t in g.todo.iter().chain(&g.tips) {
+            println!("            {t}");
+        }
+    }
+    for p in &c.problems {
+        println!("PROBLEM: {p}");
+    }
+    if r.shots.iter().any(|s| s.focal().is_none() || s.aperture().is_none()) {
+        println!("note: missing values can be filled in in the app, under Contribute.");
+    }
+    if c.with_location > 0 {
+        println!("note: {} photo(s) record where they were taken.", c.with_location);
+    }
+    if let Some(o) = a.output.map(expand) {
+        if o.exists() {
+            return Err(format!("{} exists - not overwriting", o.display()));
+        }
+        let p = contribute::package(&r, &o)?;
+        println!("\n{} photos written to {}\nUpload it at {}\n\nComment for the upload form (it becomes public):\n{}", p.files, p.path.display(), contribute::UPLOAD_URL, c.comment);
+    } else if !c.ready {
+        return Err("Not ready to package yet.".into());
+    }
+    Ok(())
+}
 
 fn print_plan(p: &install::Plan) {
     for a in &p.actions {
@@ -452,6 +557,14 @@ fn main() {
         }
         Cmd::Library { cmd } => {
             if let Err(e) = library_cmd(cmd) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
+        Cmd::Contribute { lens, focal, aperture, distortion, tca, vignetting, output } => {
+            use contribute::Kind;
+            let sets = [(Kind::Distortion, distortion), (Kind::Tca, tca), (Kind::Vignetting, vignetting)];
+            if let Err(e) = contribute_cmd(ContributeArgs { lens, focal, aperture, sets, output }) {
                 eprintln!("{e}");
                 std::process::exit(1);
             }

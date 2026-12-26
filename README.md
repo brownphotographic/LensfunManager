@@ -14,6 +14,7 @@ Lensfun Manager handles all of this:
 - It converts Adobe LCP profiles into the Lensfun format they all understand.
 - It keeps your profiles in one library and installs them where each app reads them.
 - It checks, with a real photo, which profile each app will pick.
+- It helps you contribute a lens to Lensfun: it checks and packages your calibration photos.
 
 It works with native, Flatpak and AppImage installs of the apps.
 
@@ -112,7 +113,9 @@ flatpak run --command=lensfun-manager io.github.brownphotographic.LensfunManager
 
 ## Using it
 
-The app has three steps, shown along the top. It opens on whichever step needs you next. A user guide is built in: **Help → User guide**, or press F1.
+The switch at the top chooses what you're doing: **Import** puts lens profiles into your photo apps, and **Contribute** [sends photos of a lens to Lensfun](#contribute-a-lens-to-lensfun).
+
+Import has three steps, shown along the top. It opens on whichever step needs you next. A user guide is built in: **Help → User guide**, or press F1.
 
 ### ① Profiles: build your library
 
@@ -162,6 +165,16 @@ Choose a photo. For each app, the check:
 - tells you which profile it will pick automatically, and whether it's yours
 
 If a profile isn't picked, the diagnosis says why (wrong name, wrong mount, not loaded, file format) and what to do about it. When the only problem is the name, press **Use this name**: the profile takes the exact lens name your camera writes. Then install again.
+
+### Contribute a lens to Lensfun
+
+If Lensfun doesn't have your lens, its volunteers can make a profile from RAW calibration photos. They don't accept data converted from Adobe's LCP files, so **Contribute** works only with photos:
+
+1. **The lens:** type its name or read it from a photo. The app looks it up in the Lensfun database on your computer.
+2. **The photos:** the app lists what to shoot for distortion, colour fringing and vignetting, then checks what you add: one camera, the right lens, enough focal lengths and apertures. Fill in what the camera didn't record. Leica M cameras, for example, only estimate the aperture, and Lensfun's service ignores the estimate.
+3. **Package and upload:** save a `.tar.gz`, then upload it yourself to [Lensfun's calibration service](https://wilson.bronger.org/calibration). The app sends nothing.
+
+The photos are packaged unchanged, including EXIF such as the serial number and location. The app warns you if any record a location. By uploading, you agree to the service's terms: the resulting lens data is published under CC BY-SA 3.0.
 
 ## How it works
 
@@ -221,6 +234,7 @@ lensfun-manager library status | remove <id>
 lensfun-manager install            # show the plan;  install --apply  to do it
 lensfun-manager uninstall          # show the plan;  uninstall --apply
 lensfun-manager verify --photo ~/Pictures/photo.DNG
+lensfun-manager contribute --distortion ~/calib/lines --vignetting ~/calib/vignetting -o lens.tar.gz
 lensfun-manager access             # Flatpak: which permissions are in place
 lensfun-manager fit --lcp ~/LCP --size 7864x5200           # conversion accuracy report
 ```

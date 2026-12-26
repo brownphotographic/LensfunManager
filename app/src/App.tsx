@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import Doctor from './views/Doctor'
 import Library from './views/Library'
 import Install from './views/Install'
+import Contribute from './views/Contribute'
 import Setup from './views/Setup'
 import About, { License } from './views/About'
 import Guide from './views/Guide'
@@ -10,10 +11,15 @@ import MenuBar from './views/MenuBar'
 import type { Dialog } from './lib/about'
 import { SEEN_KEY, shouldOpen, type Access } from './lib/access'
 
-import { nextTab, type AppStatus, type Tab } from './lib/steps'
+import { MODES, MODE_KEY, nextTab, savedMode, type AppStatus, type Mode, type Tab } from './lib/steps'
 
 export default function App() {
   const [status, setStatus] = useState<AppStatus | null>(null)
+  const [mode, setModeRaw] = useState<Mode>(() => savedMode(localStorage.getItem(MODE_KEY)))
+  const setMode = (m: Mode) => {
+    localStorage.setItem(MODE_KEY, m)
+    setModeRaw(m)
+  }
   const [tab, setTabRaw] = useState<Tab | null>(null)
   // Install and Check start fresh on every visit (no stale results).
   const [visit, setVisit] = useState(0)
@@ -78,7 +84,14 @@ export default function App() {
         <nav className="topbar">
           <img src="/favicon.svg" alt="" width={22} height={22} />
           <strong>Lensfun Manager</strong>
-          <div className="steps-bar">
+          <div className="modes" role="group" aria-label="Mode">
+            {MODES.map((m) => (
+              <button key={m.id} className={mode === m.id ? 'active' : ''} aria-pressed={mode === m.id} title={m.what} onClick={() => setMode(m.id)}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <div className="steps-bar" hidden={mode !== 'import'}>
             {step('library', 1, 'Profiles', !!s && s.profiles > 0, !s ? '' : s.profiles > 0 ? `${s.profiles} added` : 'add your LCP files')}
             <span className="arrow">→</span>
             {step('install', 2, 'Install', !!s && s.installed && s.pending === 0, !s ? '' : s.installed && s.pending > 0 ? `${s.pending} waiting` : s.installed ? 'in ART, RawTherapee, darktable' : 'not installed yet')}
@@ -98,14 +111,17 @@ export default function App() {
       {dialog === 'license' && <License onClose={closeDialog} />}
       <main>
         {/* All stay mounted so switching keeps their state. */}
-        <div hidden={tab !== 'library'}>
+        <div hidden={mode !== 'import' || tab !== 'library'}>
           <Library installed={!!status?.installed} pending={status?.pending ?? 0} onGo={setTab} onChanged={refresh} />
         </div>
-        <div hidden={tab !== 'install'}>
-          <Install key={tab === 'install' ? `i${visit}` : 'i'} active={tab === 'install'} onGo={setTab} onChanged={refresh} />
+        <div hidden={mode !== 'import' || tab !== 'install'}>
+          <Install key={tab === 'install' ? `i${visit}` : 'i'} active={mode === 'import' && tab === 'install'} onGo={setTab} onChanged={refresh} />
         </div>
-        <div hidden={tab !== 'check'}>
-          <Doctor key={tab === 'check' ? `c${visit}` : 'c'} active={tab === 'check'} onGo={setTab} onChanged={refresh} />
+        <div hidden={mode !== 'import' || tab !== 'check'}>
+          <Doctor key={tab === 'check' ? `c${visit}` : 'c'} active={mode === 'import' && tab === 'check'} onGo={setTab} onChanged={refresh} />
+        </div>
+        <div hidden={mode !== 'contribute'}>
+          <Contribute active={mode === 'contribute'} />
         </div>
       </main>
     </div>
