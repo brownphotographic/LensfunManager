@@ -20,7 +20,8 @@ It works with native, Flatpak and AppImage installs of the apps.
 
 - [Install](#install)
 - [Permissions (Flatpak)](#permissions-flatpak)
-- [Using it](#using-it)
+- [Import: using your profiles](#using-it)
+- [Contribute a lens to Lensfun](#contribute-a-lens-to-lensfun)
 - [How it works](#how-it-works)
 - [What it changes on your computer](#what-it-changes-on-your-computer)
 - [Troubleshooting](#troubleshooting)
@@ -166,15 +167,54 @@ Choose a photo. For each app, the check:
 
 If a profile isn't picked, the diagnosis says why (wrong name, wrong mount, not loaded, file format) and what to do about it. When the only problem is the name, press **Use this name**: the profile takes the exact lens name your camera writes. Then install again.
 
-### Contribute a lens to Lensfun
+## Contribute a lens to Lensfun
 
-If Lensfun doesn't have your lens, its volunteers can make a profile from RAW calibration photos. They don't accept data converted from Adobe's LCP files, so **Contribute** works only with photos:
+If Lensfun doesn't have your lens, or lacks some corrections for it, its volunteers can make a profile from your RAW photos. Everyone who uses Lensfun then gets it. **Contribute** tells you what to shoot, checks the photos, and packages them for you to upload.
 
-1. **The lens:** type its name or read it from a photo. The app looks it up in the Lensfun database on your computer.
-2. **The photos:** the app lists what to shoot for distortion, colour fringing and vignetting, then checks what you add: one camera, the right lens, enough focal lengths and apertures. Fill in what the camera didn't record. Leica M cameras, for example, only estimate the aperture, and Lensfun's service ignores the estimate.
-3. **Package and upload:** save a `.tar.gz`, then upload it yourself to [Lensfun's calibration service](https://wilson.bronger.org/calibration). The app sends nothing.
+Lensfun [doesn't accept data from Adobe's LCP files](https://github.com/lensfun/lensfun/issues/2925), so the profiles you converted in Import can't be sent. Contribute doesn't need ART, RawTherapee or darktable, only `exiv2`.
 
-The photos are packaged unchanged, including EXIF such as the serial number and location. The app warns you if any record a location. By uploading, you agree to the service's terms: the resulting lens data is published under CC BY-SA 3.0.
+### 1. The lens
+
+Type the lens name as your camera writes it, or press **Read from a photo…**. The focal length and largest opening are filled in from the name when it includes them. Check them, and the smallest opening, because they decide which photos you need.
+
+The app looks the lens up in the Lensfun database on your computer and says whether it's there and what's missing. That database can be out of date, so also check [Lensfun's current list](https://wilson.bronger.org/lensfun_coverage.html) before you start.
+
+### 2. The photos
+
+One complete set is enough to send, but all three make a better profile. For every photo:
+
+- Use **one camera** and shoot **RAW**.
+- Switch off lens corrections, stabilisation and HDR in the camera.
+- Use the lowest normal ISO, and a tripod if you can.
+
+| Set | What to photograph | How many |
+|---|---|---|
+| **Distortion** | A modern building with long, perfectly straight lines, from at least 5 m away. One line runs the full width, almost touching the long edge of the frame, and another sits about a third of the way in. Not brick or tiles. Around f/8. [Good and bad examples](https://wilson.bronger.org/calibration/target_tips) | Prime: 1. Zoom: at least 5 focal lengths, including both ends |
+| **Colour fringing (TCA)** | Sharp, high-contrast edges right into the corners, such as dark windows with white frames, from at least 8 m away. Around f/8. Your distortion photos can serve for this too: leave that box ticked. | Same as distortion |
+| **Vignetting** | An evenly lit ceiling or cloudy sky, through a plain white diffuser (opal acrylic or milk glass, up to 3 mm thick) held flat against the lens. Focus manually at infinity. Never use a screen. | 5 openings: fully open, the next three stops, and the smallest. Zoom: at each of 5 focal lengths |
+
+For a 50 mm f/1.4 that closes to f/16, that makes 6 photos: one of a building, and five through the diffuser at f/1.4, f/2, f/2.8, f/4 and f/16. For more detail, see the [tutorial with pictures](https://pixls.us/articles/create-lens-calibration-data-for-lensfun/).
+
+Add photos or whole folders to each set. The app reads their EXIF and shows what's still missing. It also stops you from sending what the service can't use: photos from two cameras, from another lens, or with no focal length or aperture. It can't judge the picture itself, so check sharpness and straight lines yourself.
+
+**Filling in missing values:** type the focal length or aperture into the marked box. Leica M cameras only *estimate* the aperture and Lensfun's service ignores that estimate, so the app shows it as a hint (`f/4?`) and you enter the opening you set. Note it down while shooting. Your photo files aren't changed; the copy in the package gets a file name the service can read the values from.
+
+The lens and photo lists are kept when you close the app, so you can do this over several days. **Start over with another lens** clears the lists, not your photos.
+
+### 3. Package and upload
+
+1. Press **Save the package…** to save a `.tar.gz` with all the photos. It takes about as much space as they do.
+2. Press **Open the upload page** and choose the package on [Lensfun's calibration service](https://wilson.bronger.org/calibration). It asks for your email address.
+3. Paste the text the app gives you into the comments. The comments become public in a GitHub issue.
+4. You get an email with a link to follow the progress. Volunteers do the work, so it can take a while.
+
+**Before you upload:**
+
+- The app itself sends nothing. Only you can upload the package.
+- The photos keep their EXIF, including the camera's serial number and any location. The app warns you if some record a location.
+- By uploading, you let the service's maintainer keep the photos, use them for calibration, and share them anonymously with other open source projects. The resulting lens data is published under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+When Lensfun has added your lens, your apps get it through a Lensfun database update.
 
 ## How it works
 
@@ -201,10 +241,11 @@ The photos are packaged unchanged, including EXIF such as the serial number and 
   - and, when you install:
     - one link or copy, `lensfun-manager.xml`, in each app's Lensfun folder
     - the `[Lensfun] DBDirectory` line in ART's options file
+  - and, in Contribute, the package, where you choose to save it
 - **ART's options file:** only that one line changes, a backup is saved first, and Install refuses to run while ART is open.
 - **Never:**
   - overwrites or deletes a file it didn't create
-  - writes outside your home folder
+  - writes outside your home folder, except a package you save elsewhere yourself
   - needs administrator rights
 - **Undo the install** (② Install → Advanced) removes exactly what Install created, if it's unchanged, and restores ART's previous setting.
 - **Your other lens files** in `~/.local/share/lensfun` (your own XML files, say) are left as they are.
@@ -218,6 +259,9 @@ The photos are packaged unchanged, including EXIF such as the serial number and 
 - **ART doesn't show the profile.** Close ART completely and install again: ART rewrites its settings when it closes. Then check that ③ shows ART reading `~/.local/share/lensfun-manager/art-db`.
 - **The Flatpak can't see a folder or photo.** Open **Setup → Setup & permissions**. It shows what's missing and the fix. Remember to restart the app after changing permissions.
 - **"exiv2 is not installed"** or **"unsquashfs is not installed".** Install `exiv2` or `squashfs-tools` on your system. The Flatpak uses your system's copies.
+- **Contribute says there are no RAW photos.** It leaves out JPEG and TIFF files, because cameras already correct their JPEGs.
+- **Contribute says photos were taken with another lens.** The name in step 1 must match the one in the photos. Press **Read from a photo…** to get it exactly.
+- **Save the package… stays grey.** At least one set must be complete, and every message in red solved.
 - **Share a diagnosis.** In ③ Check, use **Copy to clipboard** to get a plain-text report.
 
 ## Command line

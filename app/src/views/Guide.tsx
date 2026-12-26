@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { REPO_URL } from '../lib/about'
+import { LINKS } from '../lib/contribute'
 import { Link } from './Library'
 import Modal from './Modal'
 
-/** Help → User guide. Same content as the README's “Using it”: keep them in step. */
+/** Help → User guide. Same content as the README's “Using it” and “Contribute a lens to Lensfun”: keep them in step. */
 const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   {
     id: 'start',
@@ -112,25 +113,76 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   },
   {
     id: 'contribute',
-    title: 'Contribute a lens to Lensfun',
+    title: 'Contribute: send a lens to Lensfun',
     body: (
       <>
         <p>
-          If Lensfun doesn't have your lens, its volunteers can make a profile from your RAW photos. They don't accept profiles converted from Adobe's LCP files.
+          If Lensfun doesn't have your lens, or lacks some corrections for it, its volunteers can make a profile from your RAW photos. They don't accept data from
+          Adobe's LCP files, so profiles from Import can't be sent.
         </p>
         <ol>
           <li>
-            Switch to <b>Contribute</b> and choose the lens. You see whether the Lensfun database on your computer already has it.
-          </li>
-          <li>Take the photos it lists. Your list is kept if you close the app, so you can add them over several days.</li>
-          <li>
-            Fill in anything the camera didn't record. Leica M cameras, for example, only estimate the aperture.
+            Switch to <b>Contribute</b> and type the lens name, or press <b>Read from a photo…</b> Check the focal length and openings, because they decide which photos
+            you need. You also see what the Lensfun database on your computer has for this lens.
           </li>
           <li>
-            Press <b>Save the package…</b>, then upload it on the page that opens from there. The app itself sends nothing.
+            Take the photos (see below) and add them to each set. The app shows what's still missing. Your lists are kept if you close it, so you can take several days.
           </li>
+          <li>
+            Press <b>Save the package…</b>, then <b>Open the upload page</b> and choose the package there. The service asks for your email address.
+          </li>
+          <li>Paste the text the app gives you into the comments. You then get an email with a link to follow the progress.</li>
         </ol>
       </>
+    ),
+  },
+  {
+    id: 'shooting',
+    title: 'Contribute: taking the photos',
+    body: (
+      <>
+        <p>
+          One complete set is enough, but all three make a better profile. Use one camera, RAW and the lowest normal ISO. Switch off lens corrections, stabilisation and
+          HDR.
+        </p>
+        <ul>
+          <li>
+            <b>Distortion:</b> a modern building with perfectly straight lines, from at least 5 m away, at around f/8. One line runs the full width, almost touching the
+            long edge of the frame; another sits about a third of the way in. <Link href={LINKS.examples}>Good and bad examples</Link>
+          </li>
+          <li>
+            <b>Colour fringing:</b> sharp, high-contrast edges into the corners, from at least 8 m away, at around f/8. Your distortion photos can serve for this too.
+          </li>
+          <li>
+            <b>Vignetting:</b> an evenly lit ceiling or cloudy sky, through a white diffuser held flat against the lens, focused at infinity. Take five openings: fully
+            open, the next three stops, and the smallest.
+          </li>
+          <li>
+            <b>Zooms:</b> repeat each set at five or more focal lengths, including both ends.
+          </li>
+        </ul>
+        <p>
+          <b>Missing values:</b> if the camera didn't record a focal length or aperture, type it into the marked box. Leica M cameras only estimate the aperture, and
+          Lensfun ignores the estimate, so note down the opening you set. Your photo files aren't changed.
+        </p>
+        <p>
+          The app can't judge the picture itself: check sharpness and straight lines yourself. <Link href={LINKS.tutorial}>Full tutorial with pictures</Link>
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'privacy',
+    title: 'Contribute: before you upload',
+    body: (
+      <ul>
+        <li>The app sends nothing itself. Only you can upload the package.</li>
+        <li>The photos keep their EXIF, including the camera's serial number and any location. The app warns you if some record a location.</li>
+        <li>
+          The service's maintainer may keep the photos and share them anonymously with other open source projects. The lens data is published under{' '}
+          <Link href={LINKS.license}>CC BY-SA 3.0</Link>. Your comments become public on GitHub.
+        </li>
+      </ul>
     ),
   },
   {
@@ -151,6 +203,12 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         </li>
         <li>
           <b>“exiv2 is not installed” or “unsquashfs is not installed”:</b> install <code>exiv2</code> or <code>squashfs-tools</code> with your system's package manager.
+        </li>
+        <li>
+          <b>Contribute says photos were taken with another lens:</b> press <b>Read from a photo…</b> so the name matches exactly.
+        </li>
+        <li>
+          <b>Save the package… stays grey:</b> at least one set must be complete, and every message in red solved.
         </li>
         <li>
           <b>Asking for help:</b> in ③ Check, use <b>Export → Copy to clipboard</b> and paste the report into a <Link href={`${REPO_URL}/issues`}>GitHub issue</Link>. It

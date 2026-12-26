@@ -27,7 +27,7 @@ export default function About(props: { onClose: () => void; onLicense: () => voi
       </p>
       <p>
         It converts Adobe LCP profiles to the Lensfun format, keeps your profiles in one library, installs them where each app reads them, and checks with a real
-        photo which profile each app will pick.
+        photo which profile each app will pick. It can also check and package your calibration photos to contribute a lens to Lensfun.
       </p>
       <dl className="facts">
         <dt>Author</dt>
