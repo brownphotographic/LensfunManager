@@ -9,7 +9,10 @@ export default defineConfig({
   server: {
     port: 1421,
     strictPort: true,
-    watch: { ignored: ['**/src-tauri/**'] },
+    // Help → License shows the repo's own LICENSE file.
+    fs: { allow: ['..'] },
+    // The Flatpak build folders link into the whole host system: watching them hangs the dev server.
+    watch: { ignored: ['**/src-tauri/**', '**/flatpak-build/**', '**/flatpak-repo/**', '**/.flatpak-builder/**'] },
   },
   test: { environment: 'node' },
 })

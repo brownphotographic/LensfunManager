@@ -41,7 +41,7 @@ It works with native, Flatpak and AppImage installs of the apps.
    This also installs the GNOME 50 runtime from Flathub if you don't have it yet.
 3. Open **Lensfun Manager** from your app menu, or run `flatpak run io.github.brownphotographic.LensfunManager`.
 
-The first time it opens, the **Setup & permissions** guide checks which folders the app can reach. Normally everything is already in place and you can click **Done**. You can reopen the guide at any time from **Setup & permissions** at the top right. If something the app needs is missing, the link turns into a warning and the guide opens by itself.
+The first time it opens, the **Setup & permissions** guide checks which folders the app can reach. Normally everything is already in place and you can click **Done**. You can reopen the guide at any time from **Setup → Setup & permissions** in the menu bar. If something the app needs is missing, a warning appears at the top right and the guide opens by itself.
 
 **Updating:** install the new `.flatpak` file the same way. Your profiles and settings stay, because they live in your home folder, not inside the app.
 
@@ -112,7 +112,7 @@ flatpak run --command=lensfun-manager io.github.brownphotographic.LensfunManager
 
 ## Using it
 
-The app has three steps, shown along the top. It opens on whichever step needs you next.
+The app has three steps, shown along the top. It opens on whichever step needs you next. A user guide is built in: **Help → User guide**, or press F1.
 
 ### ① Profiles: build your library
 
@@ -203,7 +203,7 @@ If a profile isn't picked, the diagnosis says why (wrong name, wrong mount, not 
   - **The mount doesn't fit the camera:** a Leica R lens on an M body needs the mount the camera reports.
   - **Your profile is unticked in ② because the app has a built-in profile for that lens:** the app is using its built-in profile instead.
 - **ART doesn't show the profile.** Close ART completely and install again: ART rewrites its settings when it closes. Then check that ③ shows ART reading `~/.local/share/lensfun-manager/art-db`.
-- **The Flatpak can't see a folder or photo.** Open **Setup & permissions**. It shows what's missing and the fix. Remember to restart the app after changing permissions.
+- **The Flatpak can't see a folder or photo.** Open **Setup → Setup & permissions**. It shows what's missing and the fix. Remember to restart the app after changing permissions.
 - **"exiv2 is not installed"** or **"unsquashfs is not installed".** Install `exiv2` or `squashfs-tools` on your system. The Flatpak uses your system's copies.
 - **Share a diagnosis.** In ③ Check, use **Copy to clipboard** to get a plain-text report.
 
@@ -272,4 +272,6 @@ See [docs/TECHNICAL.md](docs/TECHNICAL.md) for the verified lookup rules, the co
 
 ## License
 
-GPL-3.0-or-later.
+Copyright © 2026 Rob Brown.
+
+Lensfun Manager is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with no warranty. See [LICENSE](LICENSE), or **Help → License** in the app.

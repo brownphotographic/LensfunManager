@@ -3,8 +3,9 @@ import { invoke } from '@tauri-apps/api/core'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { FLATSEAL_URL, STATE_LABEL, needed, optionalMissing, verdict, type Access, type AccessItem } from '../lib/access'
 import { Link } from './Library'
+import Modal from './Modal'
 
-/** Setup & permissions: opens on first launch and from the top bar. */
+/** Setup & permissions: opens on first launch, from the Setup menu and from the top bar's missing-permission warning. */
 export default function Setup(props: { onClose: () => void; onLoaded?: (a: Access) => void }) {
   const [a, setA] = useState<Access | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -18,25 +19,14 @@ export default function Setup(props: { onClose: () => void; onLoaded?: (a: Acces
       .catch((e) => setError(String(e)))
   }, [onLoaded])
   useEffect(load, [load])
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [onClose])
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-label="Setup and permissions" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h2>Setup &amp; permissions</h2>
-          <button className="link" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </div>
-        {error && <p className="warn">Couldn't check: {error}</p>}
-        {!a && !error && <p className="busy">Checking which folders Lensfun Manager can reach…</p>}
-        {a && <Body a={a} />}
-        <div className="modal-foot">
+    <Modal
+      title="Setup & permissions"
+      label="Setup and permissions"
+      onClose={onClose}
+      footer={
+        <>
           {a?.sandboxed && (
             <button
               onClick={() => {
@@ -50,9 +40,13 @@ export default function Setup(props: { onClose: () => void; onLoaded?: (a: Acces
           <button className="primary" onClick={onClose}>
             {a && needed(a).length ? 'Close for now' : 'Done'}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {error && <p className="warn">Couldn't check: {error}</p>}
+      {!a && !error && <p className="busy">Checking which folders Lensfun Manager can reach…</p>}
+      {a && <Body a={a} />}
+    </Modal>
   )
 }
 
